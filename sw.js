@@ -1,5 +1,5 @@
 /* Offline cache for Dopamine Arcade. Bump CACHE when files change. */
-const CACHE = 'dopamine-arcade-v5';
+const CACHE = 'dopamine-arcade-v6';
 const ASSETS = [
   './',
   './index.html',

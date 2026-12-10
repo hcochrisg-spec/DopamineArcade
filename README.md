@@ -37,7 +37,8 @@ Open `tests.html` in a browser (for example `http://localhost:8080/tests.html`, 
 `/tests.html` on the deployed site). It runs ~50 checks and mounts every activity once:
 
 - the whole catalogue: 30+ activities, unique ids, every zone has at least four, every duration and
-  energy level present;- the XP curve and level round trip;
+  energy level present;
+- the XP curve and level round trip;
 - answer matching (case, spaces, articles);
 - the Caesar cipher forwards and back;
 - Lights Out press rules and that a scramble is never already solved;

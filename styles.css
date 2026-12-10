@@ -671,20 +671,23 @@ input.answer:disabled { opacity: 0.6; }
 .term-ps { color: var(--good); }
 .term-prompt { display: flex; align-items: center; gap: 8px; }
 .term-prompt .term-in { flex: 1; }
-
-button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
-
 .term-in {
   flex: 1;
   min-width: 0;
+  min-height: 28px;
   border: none;
+  border-bottom: 1px dashed color-mix(in srgb, var(--good) 30%, transparent);
   background: transparent;
   color: #d7ffe9;
   font-family: var(--mono);
-  font-size: 13px;
+  /* 16px keeps iOS from zooming the whole page when the field is focused. */
+  font-size: 16px;
   outline: none;
-  padding: 6px 0;
+  padding: 4px 0;
 }
+.term-in::placeholder { color: color-mix(in srgb, var(--good) 40%, transparent); }
+
+button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
 
 /* ---------- result ---------- */
 

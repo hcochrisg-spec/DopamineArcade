@@ -31,7 +31,10 @@
         type: 'text',
         autocomplete: 'off',
         autocapitalize: 'off',
+        autocorrect: 'off',
         spellcheck: 'false',
+        enterkeyhint: 'go',
+        placeholder: 'type a command',
         'aria-label': 'Terminal command',
       });
       const screen = el('div', { class: 'term' }, out, el('div', { class: 'term-line term-prompt' }, el('span', { class: 'term-ps', text: '$' }), input));
@@ -43,7 +46,8 @@
       }
 
       function exec(raw) {
-        const line = raw.trim();
+        // A leading slash is a habit worth forgiving in a terminal.
+        const line = raw.trim().replace(/^\/+/, '');
         if (!line) return;
         print(`$ ${line}`, 'cmd');
         const [cmd, ...rest] = line.split(/\s+/);
@@ -92,7 +96,11 @@
         const value = input.value;
         input.value = '';
         exec(value);
+        // Keep the caret in the terminal so the next command can be typed straight away.
+        input.focus({ preventScroll: true });
       });
+      // Anything tapped inside the terminal goes to the prompt line.
+      screen.addEventListener('click', () => input.focus({ preventScroll: true }));
       run.onExit(() => input.blur());
       root.append(screen);
       input.focus({ preventScroll: true });
