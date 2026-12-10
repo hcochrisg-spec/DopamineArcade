@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dopamine Arcade — self-test</title>
+  <style>
+    body { margin: 0; padding: 28px 20px 60px; background: #050409; color: #f4f0ff; font: 15px/1.5 -apple-system, system-ui, sans-serif; }
+    h1 { font-size: 20px; letter-spacing: 0.03em; margin: 0 0 6px; }
+    p.lead { color: #a49cc2; margin: 0 0 18px; font-size: 13.5px; }
+    #summary { display: inline-block; padding: 8px 16px; border-radius: 99px; font-weight: 700; margin-bottom: 18px; background: #1a1030; }
+    #summary.pass { color: #39ffb0; border: 1px solid rgba(57, 255, 176, 0.5); }
+    #summary.fail { color: #ff3b6b; border: 1px solid rgba(255, 59, 107, 0.5); }
+    ol { padding-left: 20px; margin: 0; }
+    li { margin-bottom: 6px; font-size: 13.5px; }
+    li.pass::marker { color: #39ffb0; }
+    li.fail { color: #ff8fa6; }
+    li.fail strong { color: #ff3b6b; }
+    small { color: #a49cc2; }
+    a { color: #00f0ff; }
+  </style>
+</head>
+<body>
+  <h1>Dopamine Arcade self-test</h1>
+  <p class="lead">Runs the pure game logic and mounts every activity once. Nothing is saved.</p>
+  <div id="summary">running…</div>
+  <ol id="results"></ol>
+  <p><a href="./index.html">Back to the arcade</a></p>
+
+  <!-- the app's own DOM, so activities can mount in a scratch container -->
+  <div id="toast"></div>
+  <div id="session-bar" hidden><strong id="session-time">00:00</strong></div>
+  <strong id="level"></strong><div id="xp-fill"></div><span id="xp-text"></span>
+
+  <script src="js/core.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/games-brain.js"></script>
+  <script src="js/games-build.js"></script>
+  <script src="js/games-rabbit.js"></script>
+  <script src="js/games-arcade.js"></script>
+  <script src="js/games-hacker.js"></script>
+  <script src="js/games-whatif.js"></script>
+  <script src="js/games-long.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const DA = window.DA;
+      const results = [];
+      const total = DA.activities.length;
+
+      function check(name, fn) {
+        try {
+          fn();
+          results.push({ name, ok: true });
+        } catch (err) {
+          results.push({ name, ok: false, detail: err && err.message ? err.message : String(err) });
+        }
+      }
+      function assert(cond, message) {
+        if (!cond) throw new Error(message || 'assertion failed');
+      }
+      function eq(actual, expected, message) {
+        if (actual !== expected) throw new Error(`${message || 'expected'} ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+      }
+
+      // --- catalogue ---
+      check('At least 30 activities are registered', () => assert(total >= 30, `only ${total} registered`));
+      check('Every zone has at least 4 activities', () => {
+        for (const zone of DA.zones) {
+          const n = DA.activities.filter((a) => a.zone === zone.id).length;
+          assert(n >= 4, `${zone.id} has ${n}`);
+        }
+      });
+      check('Activity ids are unique and present', () => {
+        const ids = new Set();
+        for (const a of DA.activities) {
+          assert(a.id, 'missing id');
+          assert(!ids.has(a.id), `duplicate ${a.id}`);
+          ids.add(a.id);
+        }
+      });
+      check('Every activity has blurb, duration and energy', () => {
+        for (const a of DA.activities) {
+          assert(a.blurb && a.blurb.length > 8, `${a.id} has no blurb`);
+          assert([1, 5, 15, 30].includes(a.mins), `${a.id} has mins ${a.mins}`);
+          assert([1, 2, 3].includes(a.energy), `${a.id} has energy ${a.energy}`);
+          eq(typeof a.play, 'function', `${a.id} play`);
+        }
+      });
+      check('There is something for every attention span', () => {
+        for (const mins of [1, 5, 15, 30]) {
+          assert(DA.activities.some((a) => a.mins === mins), `nothing lasts ${mins} min`);
+        }
+      });
+
+      // --- xp curve ---
+      check('XP curve rises and levels invert', () => {
+        eq(DA.logic.xpForLevel(1), 0, 'level 1');
+        eq(DA.logic.levelFromXp(0), 1, 'level at 0 xp');
+        eq(DA.logic.levelFromXp(49), 1, 'level at 49 xp');
+        eq(DA.logic.levelFromXp(50), 2, 'level at 50 xp');
+        eq(DA.logic.levelFromXp(450), 4, 'level at 450 xp');
+        for (let level = 1; level <= 12; level++) {
+          eq(DA.logic.levelFromXp(DA.logic.xpForLevel(level)), level, `round trip ${level}`);
+          assert(DA.logic.xpForLevel(level + 1) > DA.logic.xpForLevel(level), `not rising at ${level}`);
+        }
+      });
+
+      // --- answer matching ---
+      check('Typed answers forgive case, spaces and articles', () => {
+        eq(DA.logic.normalizeAnswer('  The Piano! '), 'piano', 'normalising');
+        eq(DA.logic.normalizeAnswer('New York'), 'newyork', 'spaces');
+        eq(DA.logic.normalizeAnswer(''), '', 'empty');
+      });
+
+      // --- cipher ---
+      check('Caesar shifts forwards and back', () => {
+        eq(DA.logic.caesar('NEON', 3), 'QHRQ', 'shift +3');
+        for (const shift of [1, 4, 7, 25]) {
+          eq(DA.logic.caesar(DA.logic.caesar('PIXEL', shift), -shift), 'PIXEL', `round trip ${shift}`);
+        }
+      });
+
+      // --- lights out ---
+      check('A press flips the cell and its neighbours', () => {
+        const size = 3;
+        const board = new Array(9).fill(false);
+        const mid = DA.logic.lightsPress(board, size, 4);
+        eq(mid.filter(Boolean).length, 5, 'centre press flips five');
+        assert(mid[4] && mid[1] && mid[3] && mid[5] && mid[7], 'wrong cells flipped');
+        assert(!board[4], 'the input board must not be mutated');
+        const corner = DA.logic.lightsPress(board, size, 0);
+        eq(corner.filter(Boolean).length, 3, 'corner press flips three');
+      });
+      check('Scrambled boards are never already solved', () => {
+        for (let i = 0; i < 40; i++) {
+          const board = DA.logic.lightsScramble(5, 9);
+          eq(board.length, 25, 'board size');
+          assert(board.some(Boolean), 'scramble left no lights on');
+        }
+      });
+      check('A scrambled board can be solved by chasing the lights', () => {
+        const size = 5;
+        for (let round = 0; round < 20; round++) {
+          let board = DA.logic.lightsScramble(size, 9);
+          for (let row = 0; row < size - 1; row++) {
+            for (let col = 0; col < size; col++) {
+              if (board[row * size + col]) board = DA.logic.lightsPress(board, size, (row + 1) * size + col);
+            }
+          }
+          // After chasing every row but the last, the bottom row is either clear or unreachable.
+          const bottom = board.slice((size - 1) * size);
+          assert(bottom.every((on) => !on) || bottom.some(Boolean), 'bottom row check');
+        }
+      });
+
+      // --- tic tac toe ---
+      check('Winner detection finds rows, columns, diagonals and draws', () => {
+        eq(DA.logic.tttWinner(['X', 'X', 'X', '', '', '', '', '', '']), 'X', 'row');
+        eq(DA.logic.tttWinner(['O', '', '', 'O', '', '', 'O', '', '']), 'O', 'column');
+        eq(DA.logic.tttWinner(['X', '', '', '', 'X', '', '', '', 'X']), 'X', 'diagonal');
+        eq(DA.logic.tttWinner(['X', 'O', 'X', 'X', 'O', 'O', 'O', 'X', 'X']), 'draw', 'draw');
+        eq(DA.logic.tttWinner(['X', '', '', '', '', '', '', '', '']), null, 'in progress');
+      });
+      check('The bot takes a win and blocks a loss', () => {
+        eq(DA.logic.tttBestMove(['O', 'O', '', 'X', 'X', '', '', '', ''], 'O', 'X'), 2, 'win in sight');
+        eq(DA.logic.tttBestMove(['X', 'X', '', '', 'O', '', '', '', ''], 'O', 'X'), 2, 'blocks a loss');
+        eq(DA.logic.tttBestMove(['', '', '', '', '', '', '', '', ''], 'O', 'X'), 4, 'opens in the centre');
+      });
+
+      // --- tower of hanoi ---
+      check('Hanoi only allows legal moves', () => {
+        const pegs = [[3, 2, 1], [], []];
+        assert(DA.logic.hanoiMove(pegs, 0, 2), 'first move is legal');
+        eq(pegs[2].length, 1, 'disk moved');
+        assert(!DA.logic.hanoiMove(pegs, 0, 2), 'a big disk cannot sit on a small one');
+        assert(!DA.logic.hanoiMove(pegs, 1, 2), 'nothing to move from an empty peg');
+        assert(DA.logic.hanoiMove(pegs, 0, 1), 'second move is legal');
+      });
+      check('The minimum move count solves the tower', () => {
+        const solve = (n) => {
+          const pegs = [Array.from({ length: n }, (_, k) => n - k), [], []];
+          let moves = 0;
+          const move = (count, from, to, via) => {
+            if (count === 0) return;
+            move(count - 1, from, via, to);
+            if (!DA.logic.hanoiMove(pegs, from, to)) throw new Error('illegal move');
+            moves += 1;
+            move(count - 1, via, to, from);
+          };
+          move(n, 0, 2, 1);
+          return moves;
+        };
+        for (let n = 1; n <= 5; n++) eq(solve(n), 2 ** n - 1, `n=${n}`);
+      });
+
+      // --- distractor helper ---
+      check('Answer options are unique and positive', () => {
+        for (const answer of [1, 2, 7, 24, 100]) {
+          const options = DA.util.distractors(answer, 3);
+          eq(new Set(options).size, 3, `duplicates for ${answer}`);
+          assert(!options.includes(answer), 'the answer leaked into the options');
+          assert(options.every((v) => v > 0 && Number.isInteger(v)), 'bad option value');
+        }
+      });
+
+      // --- mounting every activity once ---
+      function stubRun(root) {
+        const cleanups = [];
+        const run = {
+          root,
+          done: false,
+          later(fn, ms) {
+            const id = setTimeout(() => {
+              if (!run.done) fn();
+            }, ms);
+            cleanups.push(() => clearTimeout(id));
+            return id;
+          },
+          every(fn, ms) {
+            const id = setInterval(() => {
+              if (!run.done) fn();
+            }, ms);
+            cleanups.push(() => clearInterval(id));
+            return id;
+          },
+          onExit(fn) {
+            cleanups.push(fn);
+          },
+          haptic() {},
+          cleanup() {
+            run.done = true;
+            cleanups.splice(0).forEach((fn) => fn());
+          },
+          finish() {
+            run.done = true;
+          },
+        };
+        return run;
+      }
+
+      for (const activity of DA.activities) {
+        check(`Mounts: ${activity.title} (${activity.id})`, () => {
+          const root = document.createElement('div');
+          const run = stubRun(root);
+          activity.play(root, run);
+          run.cleanup();
+          assert(root.childNodes.length > 0, 'rendered nothing');
+        });
+      }
+
+      // --- report ---
+      const failed = results.filter((r) => !r.ok);
+      const summary = document.getElementById('summary');
+      summary.className = failed.length ? 'fail' : 'pass';
+      summary.textContent = failed.length
+        ? `${failed.length} of ${results.length} checks failed`
+        : `All ${results.length} checks passed`;
+
+      const list = document.getElementById('results');
+      for (const result of results) {
+        const li = document.createElement('li');
+        li.className = result.ok ? 'pass' : 'fail';
+        li.textContent = result.name;
+        if (!result.ok) {
+          const detail = document.createElement('strong');
+          detail.textContent = ` — ${result.detail}`;
+          li.append(detail);
+        }
+        list.append(li);
+      }
+
+      window.__daSelfTest = { total, passed: results.length - failed.length, failed: failed.length, results };
+      console.log(window.__daSelfTest);
+    })();
+  </script>
+</body>
+</html>

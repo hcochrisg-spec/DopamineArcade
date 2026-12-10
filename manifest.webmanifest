@@ -1,0 +1,26 @@
+{
+  "name": "Dopamine Arcade",
+  "short_name": "Dopamine",
+  "description": "A playground for the brain: six zones of quick games, ideas, rabbit holes and what-ifs.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050409",
+  "theme_color": "#050409",
+  "categories": ["games", "entertainment", "education"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

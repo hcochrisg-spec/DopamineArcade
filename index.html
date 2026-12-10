@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Dopamine Arcade</title>
+  <meta name="description" content="A playground for the brain: six zones of quick games, ideas, rabbit holes and what-ifs." />
+  <meta name="theme-color" content="#050409" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Dopamine Arcade" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="glow-field" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◈</span>
+      <div>
+        <h1>DOPAMINE ARCADE</h1>
+        <small id="xp-text">0 XP</small>
+      </div>
+    </div>
+    <div class="level-chip">
+      <strong id="level">LV 1</strong>
+      <div class="bar"><i id="xp-fill" style="width:0%"></i></div>
+    </div>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+
+  <div id="session-bar" class="session-bar" hidden>
+    <span class="dot" aria-hidden="true"></span>
+    <span class="session-label">Session</span>
+    <strong id="session-time">00:00</strong>
+    <button id="session-stop" class="btn ghost small">End</button>
+  </div>
+
+  <nav class="nav" aria-label="Main">
+    <button data-tab="home" type="button"><span aria-hidden="true">▣</span>Arcade</button>
+    <button data-tab="vault" type="button"><span aria-hidden="true">✦</span>Vault</button>
+  </nav>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <noscript>Dopamine Arcade needs JavaScript to play. Turn it on and reload.</noscript>
+
+  <script src="js/core.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/games-brain.js"></script>
+  <script src="js/games-build.js"></script>
+  <script src="js/games-rabbit.js"></script>
+  <script src="js/games-arcade.js"></script>
+  <script src="js/games-hacker.js"></script>
+  <script src="js/games-whatif.js"></script>
+  <script src="js/games-long.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
