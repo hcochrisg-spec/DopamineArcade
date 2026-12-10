@@ -3,6 +3,8 @@
 A playground for the brain. Six zones, 36 playable activities, a Surprise Me button that launches
 something at random, and a session clock for people who choose 1, 5, 15 or 30 minutes.
 
+Source: <https://github.com/hcochrisg-spec/DopamineArcade>
+
 Built as an installable mobile PWA: plain HTML, CSS and JavaScript, no build step, no dependencies,
 no accounts, no ads, no subscriptions. Progress lives in `localStorage` on the device.
 
